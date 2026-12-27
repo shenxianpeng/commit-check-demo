@@ -1,0 +1,21 @@
+name: AI attribution (shell)
+
+on:
+  pull_request:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  ai-attribution-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit | .message, .author.email')
+          if grep -i 'noreply@anthropic\.com' <<<"$commits"; then
+            echo "::error::Remove the Claude co-author line from your commits"
+            exit 1
+          fi
